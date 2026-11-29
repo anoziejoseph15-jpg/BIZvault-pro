@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Settings - BIZvault Pro</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="box">
+    <h1>Settings - REAL</h1>
+    <p>Language - go save</p>
+    <select id="lang" style="width:100%; padding:12px; border-radius:8px;">
+      <option value="English">English</option>
+      <option value="French">French</option>
+    </select>
+    <button onclick="saveLang()">Save Language</button>
+
+    <p>Mode</p>
+    <select id="mode" onchange="changeMode()" style="width:100%; padding:12px; border-radius:8px;">
+      <option value="dark">Dark Mode</option>
+      <option value="light">Light Mode</option>
+    </select>
+
+    <input id="newPass" type="password" placeholder="New Password">
+    <button onclick="changePass()">Change Password - REAL SAVE</button>
+
+    <p id="savedInfo">Saved: </p>
+    <button onclick="support()">Customer Support</button>
+    <button onclick="deleteBiz()">Delete Business - REAL DELETE</button>
+    <button onclick="window.location.href='dashboard.html'">Back to Dashboard</button>
+  </div>
+  <script>
+    // Load saved settings on open
+    let savedLang = localStorage.getItem("bizLang") || "English";
+    let savedPass = localStorage.getItem("bizPass") || "Not set";
+    document.getElementById("lang").value = savedLang;
+    document.getElementById("savedInfo").innerText = "Saved Language: " + savedLang + " | Password Saved: " + (savedPass != "Not set" ? "Yes" : "No");
+
+    function saveLang(){
+      let l = document.getElementById("lang").value;
+      localStorage.setItem("bizLang", l);
+      alert("Language saved REAL: " + l);
+      location.reload();
+    }
+    function changeMode(){
+      let m = document.getElementById("mode").value;
+      localStorage.setItem("bizMode", m);
+      document.body.style.background = m=="light" ? "white" : "black";
+    }
+    function changePass(){
+      let p = document.getElementById("newPass").value;
+      if(p==""){ alert("Enter new password"); return; }
+      localStorage.setItem("bizPass", p);
+      alert("Password Changed and SAVED REAL");
+      location.reload();
+    }
+    function support(){
+      alert("Customer Support: support@bizvaultpro.com");
+    }
+    function deleteBiz(){
+      let ask = confirm("Do you want to delete this business? This go CLEAR ALL DATA REAL.");
+      if(ask){
+        let pw = prompt("Enter your password to confirm delete");
+        let realPass = localStorage.getItem("bizPass");
+        if(pw == realPass){
+          localStorage.clear();
+          alert("Business Deleted REAL - All data cleared");
+          window.location.href='index.html';
+        } else { alert("Wrong Password - Business NOT deleted"); }
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Meetings - BIZvault Pro</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="box">
+    <h1>Meetings & Links</h1>
+    <input id="meetTitle" placeholder="Meeting Title - e.g Monday Meeting">
+    <input id="meetLink" placeholder="Paste Meeting Link - e.g https://meet.google.com/...">
+    <button onclick="createMeeting()">Create Meeting</button>
+    <h3>Meetings</h3>
+    <p id="meetList">No meeting yet</p>
+    <button onclick="window.location.href='dashboard.html'">Back to Dashboard</button>
+  </div>
+  <script>
+    function createMeeting(){
+      let t = document.getElementById("meetTitle").value;
+      let l = document.getElementById("meetLink").value;
+      if(t=="" || l==""){ alert("Enter title and link"); return; }
+      document.getElementById("meetList").innerHTML = t + " - <a href='"+l+"' target='_blank'>Join Meeting</a>";
+      alert("Meeting Created!");
+    }
+  </script>
+</body>
+</html>

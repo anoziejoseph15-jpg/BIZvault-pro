@@ -1,0 +1,32 @@
+body {
+  background: black;
+  color: gold;
+  text-align: center;
+  font-family: Arial;
+}
+.box {
+  border: 1px solid gold;
+  width: 350px;
+  margin: 50px auto;
+  padding: 20px;
+  border-radius: 15px;
+}
+button {
+  background: gold;
+  color: black;
+  border: none;
+  padding: 10px;
+  margin: 5px;
+  width: 100%;
+  border-radius: 8px;
+  font-weight: bold;
+}
+input {
+  width: 95%;
+  padding: 10px;
+  margin: 5px;
+  background: black;
+  color: gold;
+  border: 1px solid gold;
+  border-radius: 8px;
+}

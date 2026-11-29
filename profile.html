@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BIZvault Pro - Settings</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0a0a0a;color:#fff;padding:20px;display:flex;justify-content:center}
+.box{width:100%;max-width:520px}
+h1{color:#FFC107;font-size:24px;margin-bottom:5px}
+.sub{color:#aaa;font-size:13px;margin-bottom:20px}
+.card{background:#1a1a1a;border:1px solid #FFC107;border-radius:16px;padding:20px;margin-bottom:15px}
+.card h3{font-size:16px;margin-bottom:12px;color:#FFC107}
+label{font-size:12px;color:#aaa;display:block;margin:12px 0 4px}
+input,select{width:100%;padding:12px;background:#111;color:#fff;border:1px solid #333;border-radius:10px;outline:none}
+input:focus,select:focus{border-color:#FFC107}
+button.main{width:100%;padding:13px;margin-top:12px;background:#FFC107;color:#000;border:none;border-radius:10px;font-weight:800;cursor:pointer}
+button.main:disabled{opacity:.6}
+button.danger{width:100%;padding:13px;margin-top:12px;background:#ff4444;color:#fff;border:none;border-radius:10px;font-weight:800;cursor:pointer}
+button.ghost{width:100%;padding:12px;margin-top:10px;background:#111;color:#fff;border:1px solid #333;border-radius:10px;cursor:pointer}
+.profile{display:flex;gap:15px;align-items:center}
+.profile img{width:80px;height:80px;border-radius:50%;object-fit:cover;border:2px solid #FFC107;background:#333}
+.profile input{display:none}
+.upload-btn{background:#FFC107;color:#000;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer}
+.status{font-size:12px;color:#aaa;margin-top:8px}
+#msg{display:none;padding:10px;border-radius:10px;font-size:13px;text-align:center;margin-bottom:15px}
+#msg.error{display:block;background:#3a0d0d;color:#ff8a8a;border:1px solid #ff4444}
+#msg.success{display:block;background:#0d2a0d;color:#7dff7d;border:1px solid #2ecc71}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<div class="box">
+<h1>⚙️ Settings</h1>
+<p class="sub">Manage your business, profile and preferences.</p>
+<div id="msg"></div>
+
+<!-- 1. PROFILE -->
+<div class="card">
+<h3>👤 My Profile</h3>
+<div class="profile">
+<img id="photoPreview" src="https://via.placeholder.com/80?text=BIZ" alt="Profile">
+<div>
+<label for="photoInput" class="upload-btn">📷 Change Photo</label>
+<input type="file" id="photoInput" accept="image/*" onchange="previewPhoto(event)">
+<div class="status" id="photoStatus">No photo yet</div>
+</div>
+</div>
+<label>Full Name</label>
+<input id="fullName" placeholder="Your Full Name">
+<label>Staff Username</label>
+<input id="staffUsername" placeholder="e.g. @mama_kitchen_staff">
+<div class="status">Staff will use this username + password to login for POS.</div>
+<label>Business Name</label>
+<input id="businessName" placeholder="Business Name">
+<label>Business Email</label>
+<input id="businessEmail" disabled style="opacity:.6">
+<button class="main" onclick="saveProfile()">Save Profile</button>
+</div>
+
+<!-- 2. COUNTRY & CURRENCY -->
+<div class="card">
+<h3>🌍 Country & Currency</h3>
+<label>Country</label>
+<select id="country" onchange="updateCurrency()">
+<option value="Nigeria|₦|NGN">🇳🇬 Nigeria - Naira (₦)</option>
+<option value="Ghana|GH₵|GHS">🇬🇭 Ghana - Cedi (GH₵)</option>
+<option value="Kenya|KSh|KES">🇰🇪 Kenya - Shilling (KSh)</option>
+<option value="South Africa|R|ZAR">🇿🇦 South Africa - Rand (R)</option>
+<option value="United States|$|USD">🇺🇸 United States - Dollar ($)</option>
+<option value="United Kingdom|£|GBP">🇬🇧 United Kingdom - Pound (£)</option>
+<option value="Canada|C$|CAD">🇨🇦 Canada - Dollar (C$)</option>
+<option value="India|₹|INR">🇮🇳 India - Rupee (₹)</option>
+</select>
+<label>Currency (Auto)</label>
+<input id="currencyDisplay" disabled style="opacity:.6">
+<button class="main" onclick="saveCountry()">Save Country</button>
+</div>
+
+<!-- 3. LINKS -->
+<div class="card">
+<h3>🔗 Business Links</h3>
+<p style="font-size:12px;color:#aaa">These links will show in your customer receipt / page.</p>
+<label>WhatsApp Number / Link</label>
+<input id="linkWhatsapp" value="https://wa.me/2348081603724" placeholder="e.g. https://wa.me/2348081603724">
+<label>Instagram</label>
+<input id="linkInstagram" placeholder="e.g. https://instagram.com/mamas_kitchen">
+<label>Website</label>
+<input id="linkWebsite" placeholder="e.g. https://mamas-kitchen.com">
+<label>TikTok</label>
+<input id="linkTiktok" placeholder="e.g. https://tiktok.com/@mamas_kitchen">
+<button class="main" onclick="saveLinks()">Save Links</button>
+<div class="status" id="linksPreview"></div>
+</div>
+
+<!-- 4. LANGUAGE & MODE -->
+<div class="card">
+<h3>🌐 Language & Mode</h3>
+<label>Language</label>
+<select id="language">
+<option value="English">English</option>
+<option value="Pidgin">Pidgin</option>
+<option value="French">French</option>
+<option value="Swahili">Swahili</option>
+<option value="Hausa">Hausa</option>
+<option value="Yoruba">Yoruba</option>
+<option value="Igbo">Igbo</option>
+</select>
+<button class="main" onclick="saveLanguage()">Save Language</button>
+<label>Mode</label>
+<select id="mode"><option value="dark">Dark Mode</option><option value="light">Light Mode</option></select>
+<button class="main" onclick="saveMode()">Save Mode</button>
+<div class="status" id="savedInfo">Saved Language: English | Saved Mode: Dark | Password Saved: No</div>
+</div>
+
+<!-- 5. PASSWORD -->
+<div class="card">
+<h3>🔒 Change Password</h3>
+<label>New Password (min 8 chars)</label>
+<input type="password" id="newPass" placeholder="New Password">
+<label>Confirm New Password</label>
+<input type="password" id="newPass2" placeholder="Confirm Password">
+<button class="main" onclick="changePassword()">Change Password</button>
+</div>
+
+<!-- 6. SUPPORT -->
+<div class="card">
+<h3>🆘 Support</h3>
+<button class="ghost" onclick="window.open('https://wa.me/2348081603724?text=Hello BIZvault Support, I need help','_blank')">💬 Chat Customer Support on WhatsApp - 08081603724</button>
+<button class="ghost" onclick="alert('Support Email: support@bizvaultpro.com / WhatsApp: 08081603724')">📧 Email Support</button>
+</div>
+
+<!-- 7. DANGER -->
+<div class="card">
+<h3 style="color:#ff4444">⚠️ Danger Zone</h3>
+<p style="font-size:12px;color:#aaa">This will delete your business profile permanently. This action cannot be undone.</p>
+<button class="danger" onclick="deleteBusiness()">🗑️ Delete Business - REAL DELETE</button>
+</div>
+
+<button class="ghost" onclick="window.location.href='dashboard.html'">← Back to Dashboard</button>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://dggdxjuvkhyovceqoudg.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_tapuLnsgkD5cU_3K-Rl_gg_wlS_b86w';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUser = null;
+let currentProfile = null;
+let newPhotoBase64 = null;
+
+function showMsg(t, type){
+  let m=document.getElementById("msg"); m.textContent=t; m.className=type; m.style.display="block";
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function updateCurrency(){
+  let v=document.getElementById("country").value.split("|");
+  document.getElementById("currencyDisplay").value = v[1]+" - "+v[2]+" ("+v[0]+")";
+}
+function previewPhoto(e){
+  let file=e.target.files[0]; if(!file) return;
+  let reader=new FileReader();
+  reader.onload=function(){ newPhotoBase64=reader.result; document.getElementById("photoPreview").src=newPhotoBase64; document.getElementById("photoStatus").textContent="New photo selected - press Save Profile"; };
+  reader.readAsDataURL(file);
+}
+async function loadSettings(){
+  let { data:{session} } = await supabaseClient.auth.getSession();
+  if(!session){ window.location.href="index.html"; return; }
+  currentUser=session.user;
+  let { data } = await supabaseClient.from('biz_users').select('*').eq('email', currentUser.email).single();
+  if(data){
+    currentProfile=data;
+    document.getElementById("fullName").value=data.full_name||"";
+    document.getElementById("staffUsername").value=data.staff_username||"";
+    document.getElementById("businessName").value=data.business_name||"";
+    document.getElementById("businessEmail").value=data.email||"";
+    if(data.photo_url){ document.getElementById("photoPreview").src=data.photo_url; document.getElementById("photoStatus").textContent="Photo saved"; }
+    if(data.country){ document.getElementById("country").value=data.country; }
+    if(data.links){
+      document.getElementById("linkWhatsapp").value=data.links.whatsapp||"https://wa.me/2348081603724";
+      document.getElementById("linkInstagram").value=data.links.instagram||"";
+      document.getElementById("linkWebsite").value=data.links.website||"";
+      document.getElementById("linkTiktok").value=data.links.tiktok||"";
+    }
+    if(data.language) document.getElementById("language").value=data.language;
+    if(data.mode) document.getElementById("mode").value=data.mode;
+    updateCurrency();
+    updateSavedInfo();
+  }
+}
+function updateSavedInfo(){
+  let lang=document.getElementById("language").value;
+  let mode=document.getElementById("mode").value;
+  let passSaved=localStorage.getItem("bizvault_pass_saved")==="yes" ? "Yes" : "No";
+  document.getElementById("savedInfo").textContent=`Saved Language: ${lang} | Saved Mode: ${mode} | Password Saved: ${passSaved} | Country: ${currentProfile?.country?.split("|")[0]||"Nigeria"}`;
+}
+async function saveProfile(){
+  let full_name=document.getElementById("fullName").value.trim();
+  let staff_username=document.getElementById("staffUsername").value.trim().toLowerCase().replace(/\s/g,"_");
+  let business_name=document.getElementById("businessName").value.trim();
+  if(!full_name || !business_name){ showMsg("Fill Full Name and Business Name","error"); return; }
+  if(staff_username && staff_username.length < 3){ showMsg("Staff username must be at least 3 characters","error"); return; }
+  let update={full_name, business_name, staff_username};
+  if(newPhotoBase64) update.photo_url=newPhotoBase64;
+  let { error } = await supabaseClient.from('biz_users').update(update).eq('email', currentUser.email);
+  if(error){ showMsg("Save failed: "+error.message,"error"); return; }
+  showMsg("Profile saved successfully!","success");
+}
+async function saveCountry(){
+  let country=document.getElementById("country").value;
+  let { error } = await supabaseClient.from('biz_users').update({country}).eq('email', currentUser.email);
+  if(error){ showMsg(error.message,"error"); return; }
+  localStorage.setItem("bizvault_country", country);
+  showMsg("Country saved: "+country.split("|")[0],"success"); updateSavedInfo();
+}
+async function saveLinks(){
+  let links={
+    whatsapp: document.getElementById("linkWhatsapp").value.trim(),
+    instagram: document.getElementById("linkInstagram").value.trim(),
+    website: document.getElementById("linkWebsite").value.trim(),
+    tiktok: document.getElementById("linkTiktok").value.trim()
+  };
+  let { error } = await supabaseClient.from('biz_users').update({links}).eq('email', currentUser.email);
+  if(error){ showMsg(error.message,"error"); return; }
+  document.getElementById("linksPreview").innerHTML = `Saved: ${links.whatsapp?'<br>WhatsApp: '+links.whatsapp:''} ${links.instagram?'<br>Instagram: '+links.instagram:''} ${links.website?'<br>Website: '+links.website:''}`;
+  showMsg("Links saved!","success");
+}
+async function saveLanguage(){
+  let language=document.getElementById("language").value;
+  await supabaseClient.from('biz_users').update({language}).eq('email', currentUser.email);
+  localStorage.setItem("bizvault_lang", language);
+  showMsg("Language saved: "+language,"success"); updateSavedInfo();
+}
+async function saveMode(){
+  let mode=document.getElementById("mode").value;
+  await supabaseClient.from('biz_users').update({mode}).eq('email', currentUser.email);
+  localStorage.setItem("bizvault_mode", mode);
+  if(mode==="light"){ document.body.style.background="#f5f5f5"; document.body.style.color="#000"; } else { document.body.style.background="#0a0a0a"; document.body.style.color="#fff"; }
+  showMsg("Mode saved: "+mode,"success"); updateSavedInfo();
+}
+async function changePassword(){
+  let p1=document.getElementById("newPass").value;
+  let p2=document.getElementById("newPass2").value;
+  if(p1.length < 8){ showMsg("Password must be at least 8 characters","error"); return; }
+  if(p1!==p2){ showMsg("Passwords do not match","error"); return; }
+  let { error } = await supabaseClient.auth.updateUser({password: p1});
+  if(error){ showMsg("Password change failed: "+error.message,"error"); return; }
+  localStorage.setItem("bizvault_pass_saved","yes");
+  document.getElementById("newPass").value=""; document.getElementById("newPass2").value="";
+  showMsg("Password changed successfully!","success"); updateSavedInfo();
+}
+async function deleteBusiness(){
+  if(!confirm("Are you SURE you want to delete your business? This cannot be undone!")) return;
+  let typed=prompt("Type DELETE to confirm:");
+  if(typed!=="DELETE"){ showMsg("Delete cancelled","error"); return; }
+  let { error } = await supabaseClient.from('biz_users').delete().eq('email', currentUser.email);
+  if(error){ showMsg(error.message,"error"); return; }
+  await supabaseClient.auth.signOut();
+  alert("Business deleted."); window.location.href="index.html";
+}
+loadSettings();
+updateCurrency();
+</script>
+</body>
+</html>

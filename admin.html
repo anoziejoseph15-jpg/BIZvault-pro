@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Admin - BIZvault Pro</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0a0a0a;color:#fff;padding:20px}
+.container{max-width:600px;margin:0 auto}
+.logo{text-align:center;font-size:28px;font-weight:900;color:#FFC107}
+.logo span{color:#fff}
+.sub{text-align:center;color:#aaa;font-size:13px;margin-bottom:20px}
+.card{background:#1a1a1a;border:1px solid #FFC107;border-radius:16px;padding:20px;margin-bottom:16px}
+h3{color:#FFC107;margin-bottom:10px}
+.big{font-size:26px;font-weight:900;color:#FFC107}
+p{font-size:13px;color:#aaa;line-height:1.6}
+button{width:100%;padding:13px;margin-top:8px;background:#FFC107;color:#000;border:none;border-radius:10px;font-weight:800;cursor:pointer}
+button.outline{background:transparent;color:#FFC107;border:1px solid #FFC107}
+.tx{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #222;font-size:13px}
+.row{display:flex;gap:10px}
+.row .card{flex:1;text-align:center}
+.codebox{background:#000;border:1px dashed #FFC107;padding:12px;border-radius:10px;text-align:center;font-size:20px;font-weight:900;letter-spacing:2px;color:#fff;margin:10px 0}
+.small{font-size:12px;color:#aaa}
+input{width:100%;padding:12px;margin-top:8px;background:#000;color:#fff;border:1px solid #333;border-radius:10px}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="logo">BIZ<span>vault</span> Pro</div>
+<p class="sub" id="adminTitle">My Business Admin</p>
+<div class="card">
+<h3 id="bizName">Your Business Name</h3>
+<p id="bizEmail">-</p>
+<p>Business ID: <b id="bizId" style="color:#fff">-</b></p>
+<p>Role: <b id="bizRole" style="color:#fff">owner</b></p>
+<p>Bank: <b id="bizBank" style="color:#fff">Not verified yet</b></p>
+<p>Account: <b id="bizAcct" style="color:#fff">-</b></p>
+<p class="small" id="debugInfo"></p>
+</div>
+
+<div class="card">
+<h3>Staff Join Code</h3>
+<p class="small">Give this code to your staff. They will use it to join your business.</p>
+<div class="codebox" id="staffCode">-</div>
+<button onclick="copyCode()">Copy Staff Code</button>
+<p class="small" id="copyMsg"></p>
+</div>
+
+<div class="card">
+<h3>Update Bank Details</h3>
+<input id="bankInput" placeholder="Bank name e.g. GTBank">
+<input id="acctInput" placeholder="Account number">
+<button onclick="saveBank()">Save Bank Details</button>
+</div>
+
+<div class="row">
+<div class="card"><h3>Balance</h3><div class="big" id="totalBal">₦0</div></div>
+<div class="card"><h3>Transactions</h3><div class="big" id="totalTx">0</div></div>
+</div>
+<div class="row">
+<div class="card"><h3>Total Deposits</h3><div class="big" id="totalDep" style="color:#00ff88">₦0</div></div>
+<div class="card"><h3>Total Withdrawals</h3><div class="big" id="totalWith" style="color:#ff5555">₦0</div></div>
+</div>
+<div class="card">
+<h3>All Transactions - My Business Only</h3>
+<div id="allHistory"><p>No transactions yet.</p></div>
+</div>
+<button class="outline" onclick="window.location.href='dashboard.html'">Back to Dashboard</button>
+<button class="outline" onclick="logout()" style="margin-top:10px;border-color:#444;color:#aaa">Log Out</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = "https://dggdxjuvkhyovceqoudg.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_tapuLnsgkD5cU_3K-Rl_gg_wlS_b86w";
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  let currentUserRow = null;
+
+  async function loadAdmin(){
+    // OPTION 2: Supabase Auth only
+    const { data: { user } } = await supabaseClient.auth.getUser();
+    if(!user){
+      alert("Please login first");
+      window.location.href = "index.html";
+      return;
+    }
+
+    const { data: me, error } = await supabaseClient
+      .from("biz_users")
+      .select("*")
+      .eq("email", user.email)
+      .single();
+
+    if(error || !me){
+      document.getElementById("debugInfo").innerText = "No user found in biz_users for: " + user.email + " | Error: " + (error ? error.message : "none");
+      alert("Profile not found. Please Sign Up again with same email.");
+      window.location.href = "index.html";
+      return;
+    }
+
+    currentUserRow = me;
+
+    // FIX: If role is empty, treat as owner - don't block. Old rows have no role.
+    const role = me.role || "owner";
+    if(role !== "owner" && role !== "admin"){
+      alert("Access denied - Admin only");
+      window.location.href = "dashboard.html";
+      return;
+    }
+
+    const businessName = me.business_name || me.businessName || "My Business";
+    // FIX: Generate and save Business ID if missing
+    let businessId = me.business_id || me.businessId || me.id;
+    if(!businessId || String(businessId).length < 6){
+      businessId = "BIZ-" + String(user.id).slice(0,8).toUpperCase();
+      await supabaseClient.from("biz_users").update({ business_id: businessId }).eq("email", user.email);
+    }
+    const bankName = me.bank || "Not verified yet";
+    const acctNo = me.account_number || me.accountNumber || "-";
+    const acctName = me.account_name || "";
+
+    document.getElementById("adminTitle").innerText = businessName;
+    document.getElementById("bizName").innerText = businessName;
+    document.getElementById("bizEmail").innerText = me.email || user.email;
+    document.getElementById("bizId").innerText = businessId;
+    document.getElementById("bizRole").innerText = role;
+    document.getElementById("bizBank").innerText = bankName + (acctName ? " - " + acctName : "");
+    document.getElementById("bizAcct").innerText = acctNo;
+    document.getElementById("debugInfo").innerText = "Loaded from DB for: " + user.email;
+
+    // Staff code = Business ID
+    document.getElementById("staffCode").innerText = businessId;
+    document.getElementById("bankInput").value = bankName === "Not verified yet" ? "" : bankName;
+    document.getElementById("acctInput").value = acctNo === "-" ? "" : acctNo;
+
+    let bal = me.balance || 0;
+    let hist = me.history || [];
+    let dep = 0, wit = 0;
+    hist.forEach(h => {
+      let amt = Number(h.amount || h.amt || 0);
+      if(h.type === "Deposit") dep += amt;
+      if(h.type === "Withdraw") wit += amt;
+    });
+
+    document.getElementById("totalBal").innerText = "₦" + Number(bal).toLocaleString();
+    document.getElementById("totalTx").innerText = hist.length;
+    document.getElementById("totalDep").innerText = "₦" + dep.toLocaleString();
+    document.getElementById("totalWith").innerText = "₦" + wit.toLocaleString();
+
+    let hDiv = document.getElementById("allHistory");
+    if(hist.length === 0){
+      hDiv.innerText = "No transactions yet";
+    } else {
+      hDiv.innerHTML = "";
+      hist.slice().reverse().forEach(h => {
+        let d = document.createElement("div");
+        d.className = "tx";
+        d.innerHTML = `<span>${h.type} - ₦${Number(h.amount || h.amt || 0).toLocaleString()}</span><span>${h.detail || h.date || ""}</span>`;
+        hDiv.appendChild(d);
+      });
+    }
+  }
+
+  function copyCode(){
+    const code = document.getElementById("staffCode").innerText;
+    navigator.clipboard.writeText(code).then(()=>{
+      document.getElementById("copyMsg").innerText = "Copied! Send this to staff.";
+    }).catch(()=>{ alert(code); });
+  }
+
+  async function saveBank(){
+    const bank = document.getElementById("bankInput").value.trim();
+    const acct = document.getElementById("acctInput").value.trim();
+    if(!bank || !acct){ alert("Enter bank and account number"); return; }
+    if(!currentUserRow){ alert("Load first"); return; }
+    // FIX: only update columns that exist
+    const { error } = await supabaseClient.from("biz_users").update({ bank: bank, account_number: acct }).eq("email", currentUserRow.email);
+    if(error){ alert("Save failed: " + error.message); return; }
+    alert("Bank saved!");
+    loadAdmin();
+  }
+
+  async function logout(){
+    await supabaseClient.auth.signOut();
+    window.location.href = "index.html";
+  }
+
+  loadAdmin();
+</script>
+</body>
+</html>

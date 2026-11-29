@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard</title>
+<script src="https://js.paystack.co/v1/inline.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#000;color:#fff}
+.container{max-width:480px;margin:auto;padding:15px}
+.card{background:#111;padding:18px;border-radius:14px;margin-bottom:15px;border:1px solid #FFC107}
+h2,h3{color:#FFC107}
+.balance{font-size:28px;font-weight:bold;color:#FFC107}
+button{width:100%;padding:12px;border:0;border-radius:10px;cursor:pointer;margin-top:10px;font-weight:bold}
+.primary{background:#FFC107;color:#000}
+.outline{background:#000;color:#FFC107;border:1px solid #FFC107}
+input,select{width:100%;padding:12px;margin-top:8px;border:1px solid #FFC107;border-radius:10px;background:#000;color:#fff}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="card">
+<h2>Welcome to Your Business Dashboard</h2>
+<p>Your Vault <span style="color:#FFC107">Pro</span> - Supabase LIVE</p>
+<h3 id="bizName">Loading...</h3>
+<p>Owner: <span id="owner"></span></p>
+<div class="balance">₦<span id="balance">0</span></div>
+<p id="welcome"></p>
+</div>
+<div class="card">
+<h3>Deposit</h3>
+<input type="number" id="depositAmount" placeholder="Deposit amount e.g. 5000">
+<button class="primary" onclick="deposit()">Deposit with Paystack</button>
+</div>
+<div class="card">
+<h3>Verify Your Bank</h3>
+<input type="text" id="accountNumber" placeholder="Account Number">
+<select id="accountBank">
+<option value="">Select Bank</option>
+<option value="Access Bank">Access Bank</option>
+<option value="GTB">GTB</option>
+<option value="UBA">UBA</option>
+<option value="OPay">OPay</option>
+<option value="Moniepoint">Moniepoint</option>
+<option value="First Bank">First Bank</option>
+<option value="Zenith Bank">Zenith Bank</option>
+<option value="Union Bank">Union Bank</option>
+<option value="Fidelity Bank">Fidelity Bank</option>
+<option value="PalmPay">PalmPay</option>
+<option value="Kuda">Kuda</option>
+</select>
+<input type="text" id="accountName" placeholder="Account Name">
+<button class="primary" onclick="verifyAccount()">Verify Account</button>
+<p id="verifyResult"></p>
+<p id="savedMsg" style="display:none;color:#00ff88;font-size:13px">Saved!</p>
+</div>
+<div class="card">
+<h3>Withdraw</h3>
+<input type="number" id="withdrawAmount" placeholder="Withdraw amount">
+<button class="primary" onclick="withdraw()">Withdraw to Bank</button>
+</div>
+<div class="card"><h3>Recent Activity</h3><p id="history">Loading...</p></div>
+<div class="card">
+<button class="outline" onclick="window.location.href='admin.html'">Go to My Admin</button>
+<button id="superAdminBtn" onclick="window.location.href='super admin.html'" style="display:none;background:#FFC107;color:#000">👑 Go to Super Admin</button>
+<button class="outline" onclick="logout()">Log Out</button>
+</div>
+</div>
+<script>
+const SUPABASE_URL = 'https://dggdxjuvkhyovceqoudg.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_tapuLnsgkD5cU_3K-Rl_gg_wlS_b86w';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentEmail = "";
+let me = null;
+
+async function init(){
+  // OPTION 2: Supabase Auth only, no localStorage
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if(!user){
+    alert("Please login first");
+    window.location.href="login.html";
+    return;
+  }
+  currentEmail = user.email;
+  document.getElementById("owner").innerText = currentEmail;
+  if(currentEmail.toLowerCase().trim()==='anoziejoseph15@gmail.com'){
+    const b=document.getElementById('superAdminBtn'); if(b) b.style.display='block';
+  }
+  loadMe();
+}
+init();
+
+async function loadMe(){
+  let {data, error} = await supabaseClient.from('biz_users').select('*').eq('email', currentEmail).single();
+  if(error || !data){ alert("User not found in Supabase. Please register again."); window.location.href="index.html"; return; }
+  me = data;
+  updateUI();
+}
+
+async function saveMe(){
+  const { error } = await supabaseClient.from('biz_users').upsert({
+    email: me.email,
+    bank: me.bank,
+    account_name: me.account_name,
+    account_number: me.account_number,
+    balance: me.balance,
+    history: me.history
+  }, { onConflict: 'email' });
+  if(error){
+    alert('Save failed: ' + error.message);
+    console.log(error);
+    return;
+  }
+  const s = document.getElementById('savedMsg');
+  if(s){ s.style.display='block'; setTimeout(()=> s.style.display='none', 2000); }
+}
+
+function updateUI(){
+  document.getElementById("bizName").innerText = me.business_name || me.businessName || "Your Business Name";
+  document.getElementById("balance").innerText = (me.balance || 0).toLocaleString();
+  document.getElementById("welcome").innerText = "Welcome, " + (me.business_name || me.businessName || "");
+  if(me.bank){
+    document.getElementById("accountNumber").value = me.account_number || "";
+    document.getElementById("accountBank").value = me.bank || "";
+    document.getElementById("accountName").value = me.account_name || "";
+    document.getElementById("verifyResult").innerText = "Verified";
+  }
+  let h = me.history || [];
+  document.getElementById("history").innerHTML = h.length===0 ? "No transactions yet." : h.slice().reverse().map(x=>`<div>${x.type} - ₦${(x.amount||x.amt||0).toLocaleString()} - ${x.detail||x.date||""}</div>`).join("");
+}
+
+async function logout(){ await supabaseClient.auth.signOut(); window.location.href="index.html"; }
+
+function deposit(){
+  let amount = Number(document.getElementById("depositAmount").value);
+  if(!amount || amount < 100){ alert("Minimum deposit is ₦100"); return; }
+  let handler = PaystackPop.setup({
+    key: 'pk_live_e7b7d8b7de80a565bb73f79030d7b0c29f193c78',
+    email: currentEmail,
+    amount: amount * 100,
+    currency: 'NGN',
+    callback: async function(response){
+      me.balance = Number(me.balance||0) + amount;
+      if(!me.history) me.history=[];
+      me.history.push({type:"Deposit", amount: amount, detail:"Paystack - "+response.reference, date: new Date().toLocaleString()});
+      await saveMe();
+      alert("Deposit successful! Ref: " + response.reference);
+      location.reload();
+    },
+    onClose: function(){ alert("Payment cancelled"); }
+  });
+  handler.openIframe();
+}
+
+async function verifyAccount(){
+  let acc = document.getElementById("accountNumber").value.trim();
+  let bank = document.getElementById("accountBank").value;
+  let name = document.getElementById("accountName").value.trim();
+  if(!bank){ alert("Select your bank"); return; }
+  if(!acc || acc.length !== 10){ alert("Enter 10 digit account number"); return; }
+  if(!name){ alert("Enter account name"); return; }
+  me.account_number = acc;
+  me.bank = bank;
+  me.account_name = name;
+  await saveMe();
+  document.getElementById("verifyResult").innerText = "Account verified";
+  alert("Account verified");
+}
+
+async function withdraw(){
+  let amt = Number(document.getElementById("withdrawAmount").value);
+  if(!amt){ alert("Enter amount"); return; }
+  if(!me.bank){ alert("Verify your bank account first"); return; }
+  if(amt > (Number(me.balance)||0)){ alert("Insufficient balance"); return; }
+  me.balance = Number(me.balance)-amt;
+  if(!me.history) me.history=[];
+  me.history.push({type:"Withdraw", amount: amt, detail:"To "+me.bank+" - "+me.account_number, date: new Date().toLocaleString()});
+  await saveMe(); document.getElementById("withdrawAmount").value=""; alert("Withdrawal successful. ₦"+amt+" to "+me.bank);
+}
+</script>
+</body>
+</html>

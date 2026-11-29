@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Salary - BIZvault Pro</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<style>
+body{font-family:'Inter',sans-serif;background:#0a0a0a;color:#fff;min-height:100vh}
+.gold-text{background:linear-gradient(135deg,#FFD700,#FFA500,#FFD700);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.gold-bg{background:linear-gradient(135deg,#FFD700,#FFA500)}
+.gold-border{border:1px solid rgba(255,215,0,0.3)}
+.card{background:#111111;border:1px solid rgba(255,215,0,0.25);box-shadow:0 10px 40px rgba(0,0,0,0.6)}
+input,select{background:#1a1a1a !important;border:1px solid #333 !important;color:white !important}
+input:focus,select:focus{border-color:#FFD700 !important;box-shadow:0 0 0 2px rgba(255,215,0,0.2) !important;outline:none}
+select option{background:#1a1a1a;color:white}
+.serif{font-family:'Playfair Display',serif}
+</style>
+</head>
+<body class="p-4 md:p-6">
+<div class="max-w-3xl mx-auto">
+  <!-- Header -->
+  <div class="flex justify-between items-center mb-6">
+    <div class="flex items-center gap-3">
+      <div class="w-12 h-12 rounded-2xl gold-bg flex items-center justify-center text-black font-black text-2xl shadow-lg shadow-yellow-500/20">B</div>
+      <div>
+        <h1 class="text-2xl font-black serif">BIZ<span class="gold-text">vault</span> <span class="text-sm font-bold tracking-widest text-yellow-500">PRO</span></h1>
+        <p class="text-xs text-zinc-400">Premium Salary Payment • Pay Direct to Bank</p>
+      </div>
+    </div>
+    <a href="dashboard.html" class="bg-zinc-900 border border-yellow-500/30 px-4 py-2 rounded-xl font-bold text-sm text-yellow-400 hover:bg-zinc-800">← Back</a>
+  </div>
+
+  <!-- Balance Banner -->
+  <div class="card rounded-2xl p-5 mb-4 relative overflow-hidden">
+    <div class="absolute top-0 right-0 w-32 h-32 bg-yellow-500/10 rounded-full blur-2xl"></div>
+    <p class="text-xs tracking-widest text-zinc-400 font-bold">SALARY PAYMENT</p>
+    <h2 class="text-2xl font-black mt-1">💰 Pay Staff <span class="gold-text">Instantly</span></h2>
+    <p class="text-sm text-zinc-400 mt-1">Verify account name from bank • Send via Paystack • Secure</p>
+    <div class="flex gap-2 mt-4">
+      <span class="bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 text-xs px-3 py-1 rounded-full font-bold">✓ Verified by Bank</span>
+      <span class="bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 text-xs px-3 py-1 rounded-full font-bold">⚡ Instant Transfer</span>
+      <span class="bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 text-xs px-3 py-1 rounded-full font-bold">🔒 Secure</span>
+    </div>
+  </div>
+
+  <!-- Form -->
+  <div class="card rounded-2xl p-5 md:p-6 space-y-5">
+    <div>
+      <label class="font-bold text-sm text-yellow-400">Staff Full Name</label>
+      <input id="staffName" placeholder="e.g. Adaeze Okonkwo" class="w-full mt-2 p-3.5 rounded-xl">
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div>
+        <label class="font-bold text-sm text-yellow-400">Bank</label>
+        <select id="bankCode" class="w-full mt-2 p-3.5 rounded-xl">
+          <option value="">Select Bank</option>
+          <option value="044">Access Bank - 044</option>
+          <option value="058">GTBank - 058</option>
+          <option value="011">First Bank - 011</option>
+          <option value="032">Union Bank - 032</option>
+          <option value="033">UBA - 033</option>
+          <option value="057">Zenith Bank - 057</option>
+          <option value="214">FCMB - 214</option>
+          <option value="221">Stanbic IBTC - 221</option>
+          <option value="035">Wema Bank - 035</option>
+          <option value="070">Fidelity Bank - 070</option>
+          <option value="232">Sterling Bank - 232</option>
+          <option value="101">Providus Bank - 101</option>
+          <option value="999">OPay - 999</option>
+          <option value="50515">Moniepoint - 50515</option>
+          <option value="999992">PalmPay - 999992</option>
+          <option value="120003">Kuda - 120003</option>
+        </select>
+      </div>
+      <div>
+        <label class="font-bold text-sm text-yellow-400">Account Number (10 digits)</label>
+        <input id="accountNumber" maxlength="10" inputmode="numeric" placeholder="0123456789" class="w-full mt-2 p-3.5 rounded-xl">
+        <p id="verifyStatus" class="text-sm mt-2 font-bold"></p>
+      </div>
+    </div>
+
+    <button onclick="verifyAccount()" id="verifyBtn" class="w-full bg-zinc-900 border border-yellow-500 text-yellow-400 py-3.5 rounded-xl font-extrabold hover:bg-yellow-500 hover:text-black transition">✦ Verify Account Name</button>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div>
+        <label class="font-bold text-sm text-yellow-400">Amount (₦)</label>
+        <input id="amount" type="number" placeholder="50000" class="w-full mt-2 p-3.5 rounded-xl text-lg font-bold">
+      </div>
+      <div>
+        <label class="font-bold text-sm text-yellow-400">Month / Reason</label>
+        <input id="reason" placeholder="Salary - November 2026" class="w-full mt-2 p-3.5 rounded-xl">
+      </div>
+    </div>
+
+    <div id="verifiedBox" class="hidden bg-yellow-500/10 border border-yellow-500/40 p-4 rounded-xl">
+      <p class="text-xs text-yellow-500 font-bold tracking-widest">✓ VERIFIED NAME FROM BANK</p>
+      <p id="verifiedName" class="text-xl font-black text-yellow-300 mt-1"></p>
+      <p class="text-xs text-zinc-400 mt-1">This is the real name from the bank. Money will go to this account.</p>
+    </div>
+
+    <button onclick="paySalary()" id="payBtn" class="w-full gold-bg text-black py-4 rounded-xl font-black text-lg shadow-lg shadow-yellow-500/30 disabled:opacity-40 disabled:shadow-none" disabled>Pay Salary Now →</button>
+    <p id="resultMsg" class="text-center font-bold text-sm min-h-[20px]"></p>
+
+    <p class="text-center text-[11px] text-zinc-500">BIZvault Pro • Secured by Paystack • Black & Gold Edition</p>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://dggdxjuvkhyovceqoudg.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_tapuLnsgkD5cU_3K-Rl_gg_wlS_b86w";
+const FUNCTION_URL = SUPABASE_URL + "/functions/v1/paystack-transfer";
+
+let verifiedName = "";
+let isVerified = false;
+
+async function verifyAccount() {
+  const account_number = document.getElementById("accountNumber").value.trim();
+  const bank_code = document.getElementById("bankCode").value;
+  const status = document.getElementById("verifyStatus");
+  const btn = document.getElementById("verifyBtn");
+  if (account_number.length !== 10) { status.textContent = "❌ Enter 10-digit account number"; status.className = "text-sm mt-2 font-bold text-red-400"; return; }
+  if (!bank_code) { status.textContent = "❌ Select bank first"; status.className = "text-sm mt-2 font-bold text-red-400"; return; }
+  btn.textContent = "Verifying..."; btn.disabled = true;
+  status.textContent = "Checking with bank..."; status.className = "text-sm mt-2 font-bold text-yellow-400";
+  try {
+    const res = await fetch(FUNCTION_URL, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + SUPABASE_ANON_KEY }, body: JSON.stringify({ action: "verify", account_number, bank_code }) });
+    const data = await res.json();
+    if (data.status && data.data) {
+      verifiedName = data.data.account_name;
+      isVerified = true;
+      status.textContent = "✅ " + verifiedName;
+      status.className = "text-sm mt-2 font-bold text-green-400";
+      document.getElementById("verifiedName").textContent = verifiedName;
+      document.getElementById("verifiedBox").classList.remove("hidden");
+      document.getElementById("payBtn").disabled = false;
+      if (!document.getElementById("staffName").value) document.getElementById("staffName").value = verifiedName;
+    } else {
+      status.textContent = "❌ " + (data.message || "Account not found. Check number/bank");
+      status.className = "text-sm mt-2 font-bold text-red-400";
+    }
+  } catch (e) {
+    status.textContent = "❌ Error: " + e.message;
+    status.className = "text-sm mt-2 font-bold text-red-400";
+  }
+  btn.textContent = "✦ Verify Account Name"; btn.disabled = false;
+}
+
+async function paySalary() {
+  const staff_name = document.getElementById("staffName").value.trim();
+  const account_number = document.getElementById("accountNumber").value.trim();
+  const bank_code = document.getElementById("bankCode").value;
+  const amount = Number(document.getElementById("amount").value);
+  const reason = document.getElementById("reason").value.trim() || "Salary Payment - BIZvault Pro";
+  const msg = document.getElementById("resultMsg");
+  const btn = document.getElementById("payBtn");
+  if (!isVerified) { msg.textContent = "⚠️ Verify account first"; msg.className = "text-center font-bold text-sm min-h-[20px] text-yellow-400"; return; }
+  if (!staff_name || !amount || amount <= 0) { msg.textContent = "⚠️ Enter staff name and valid amount"; msg.className = "text-center font-bold text-sm min-h-[20px] text-red-400"; return; }
+  if (!confirm(`Pay ₦${amount.toLocaleString()} to ${verifiedName} (${account_number}) ?`)) return;
+  btn.textContent = "Sending... Please wait"; btn.disabled = true;
+  msg.textContent = "Processing transfer..."; msg.className = "text-center font-bold text-sm min-h-[20px] text-yellow-400";
+  try {
+    const res = await fetch(FUNCTION_URL, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + SUPABASE_ANON_KEY }, body: JSON.stringify({ action: "transfer", account_number, bank_code, amount, staff_name: verifiedName, reason }) });
+    const data = await res.json();
+    if (data.status) {
+      msg.textContent = "✅ SUCCESS! Transfer initiated. Reference: " + data.data.reference;
+      msg.className = "text-center font-bold text-sm min-h-[20px] text-green-400";
+      alert("✅ Salary sent to " + verifiedName);
+    } else {
+      msg.textContent = "❌ Failed: " + (data.message || JSON.stringify(data));
+      msg.className = "text-center font-bold text-sm min-h-[20px] text-red-400";
+    }
+  } catch (e) {
+    msg.textContent = "❌ Error: " + e.message;
+    msg.className = "text-center font-bold text-sm min-h-[20px] text-red-400";
+  }
+  btn.textContent = "Pay Salary Now →"; btn.disabled = false;
+}
+document.getElementById("accountNumber").addEventListener("input", () => { isVerified = false; document.getElementById("payBtn").disabled = true; document.getElementById("verifiedBox").classList.add("hidden"); });
+document.getElementById("bankCode").addEventListener("change", () => { isVerified = false; document.getElementById("payBtn").disabled = true; document.getElementById("verifiedBox").classList.add("hidden"); });
+</script>
+</body>
+</html>

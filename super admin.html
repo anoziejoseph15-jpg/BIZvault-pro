@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Super Admin - BIZvault Pro</title>
+<style>
+*{box-sizing:border-box}
+body{background:#000;color:#fff;font-family:Arial, sans-serif;padding:20px;margin:0}
+.container{max-width:900px;margin:0 auto}
+.logo{text-align:center;color:#FFD700;font-size:32px;font-weight:900;letter-spacing:2px;text-shadow:0 0 20px rgba(255,215,0,0.4)}
+.logo span{color:#fff}
+.subtitle{text-align:center;color:#FFD700;font-size:13px;letter-spacing:2px;font-weight:bold;margin-top:4px}
+.admin-email{text-align:center;color:#aaa;font-size:13px;margin:6px 0 18px}
+.top-btns{text-align:center;margin:15px 0;display:flex;gap:10px;justify-content:center}
+button{padding:11px 18px;border-radius:12px;border:0;cursor:pointer;font-weight:900;font-size:14px}
+.outline{background:transparent;border:1.5px solid #FFD700;color:#FFD700}
+.gold{background:linear-gradient(135deg,#FFD700,#FFA500);color:#000;box-shadow:0 4px 15px rgba(255,215,0,0.3)}
+.gold:active{transform:scale(0.98)}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}
+.card{background:#111;padding:18px;border-radius:16px;border:1px solid rgba(255,215,0,0.35);flex:1;min-width:150px}
+.card h3{margin:0;font-size:11px;color:#aaa;letter-spacing:1.5px;text-transform:uppercase}
+.card p{margin:6px 0 0;font-size:28px;font-weight:900;color:#FFD700}
+.list-title{font-size:16px;font-weight:900;margin:20px 0 12px;color:#FFD700}
+.biz{border:1px solid rgba(255,215,0,0.3);background:#111;padding:16px;border-radius:16px;margin-bottom:12px}
+.biz b{font-size:19px;color:#fff}
+.biz .code{display:inline-block;margin-top:6px;background:rgba(255,215,0,0.15);border:1px dashed #FFD700;color:#FFD700;padding:5px 10px;border-radius:8px;font-weight:900;font-size:13px}
+.biz .meta{color:#aaa;font-size:13px;margin-top:6px}
+.biz .bal{color:#FFD700;font-weight:900;margin-top:6px}
+.biz-actions{margin-top:10px;display:flex;gap:8px}
+.biz-actions button{padding:8px 12px;font-size:12px;border-radius:9px}
+.view-btn{background:#FFD700;color:#000}
+.delete-btn{background:transparent;border:1px solid #ff4444;color:#ff4444}
+.loading{text-align:center;color:#aaa;padding:20px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://dggdxjuvkhyovceqoudg.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_tapuLnsgkD5cU_3K-Rl_gg_wlS_b86w';
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const SUPER_ADMIN_EMAIL = 'anoziejoseph15@gmail.com';
+</script>
+</head>
+<body>
+<div class="container">
+<div class="logo">BIZ<span>VAULT</span> Pro</div>
+<div class="subtitle">SUPER ADMIN - ALL BUSINESSES</div>
+<p class="admin-email">anoziejoseph15@gmail.com • You control all businesses</p>
+
+<div class="top-btns">
+<button class="outline" onclick="window.location.href='dashboard.html'">← Dashboard</button>
+<button class="outline" onclick="load()">↻ Refresh</button>
+<button class="gold" onclick="logout()">Logout</button>
+</div>
+
+<div class="stats">
+<div class="card"><h3>Total Balance</h3><p id="totalBalance">₦0</p></div>
+<div class="card"><h3>Total Businesses</h3><p id="totalBusinesses">0</p></div>
+<div class="card"><h3>Total Users</h3><p id="totalUsers">0</p></div>
+</div>
+
+<div class="list-title">All Businesses in Supabase</div>
+<div id="businessList"><div class="loading">Loading businesses from Supabase...</div></div>
+</div>
+
+<script>
+async function load(){
+  document.getElementById('businessList').innerHTML = '<div class="loading">Loading businesses from Supabase...</div>';
+
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if(!user){
+    alert('Please login first');
+    window.location.href='index.html';
+    return;
+  }
+  if(user.email !== SUPER_ADMIN_EMAIL){
+    alert('You are not Super Admin. Going to My Admin');
+    window.location.href='my-admin.html';
+    return;
+  }
+
+  // 1. USERS - from profiles table in Supabase
+  const { data: profiles } = await supabaseClient.from('profiles').select('*');
+  const users = profiles || [];
+  document.getElementById('totalUsers').innerText = users.length;
+
+  // 2. BUSINESSES - from businesses table in Supabase - MAIN FIX
+  const { data: bizData, error: bizError } = await supabaseClient.from('businesses').select('*').order('created_at', { ascending: false });
+
+  let businesses = bizData || [];
+
+  // If businesses table empty, fallback to profiles that have business_name (old data)
+  if(!businesses.length && users.length){
+    businesses = users.filter(u => u.business_name).map(u => ({
+      id: u.id,
+      business_name: u.business_name,
+      name: u.business_name,
+      code: u.business_code || u.code || 'BIZ-' + String(u.id||'').slice(0,5),
+      business_code: u.business_code || u.code,
+      email: u.email,
+      phone: u.phone,
+      balance: u.balance || 0,
+      owner_id: u.id,
+      created_at: u.created_at
+    }));
+  }
+
+  // 3. TOTALS
+  document.getElementById('totalBusinesses').innerText = businesses.length;
+
+  let total = 0;
+  businesses.forEach(b => { total += Number(b.balance || 0); });
+  if(total === 0){
+    users.forEach(u => { total += Number(u.balance || 0); });
+  }
+  document.getElementById('totalBalance').innerText = '₦' + total.toLocaleString();
+
+  if(!businesses.length){
+    document.getElementById('businessList').innerHTML = `
+      <div class="biz" style="text-align:center">
+        <b>No businesses yet.</b><br>
+        <span style="color:#aaa;font-size:13px">Register one first, then click Refresh.</span><br>
+        <span style="color:#ff8888;font-size:12px">Supabase says: ${bizError ? bizError.message : 'businesses table is empty (0 rows)'}</span>
+      </div>`;
+    return;
+  }
+
+  document.getElementById('businessList').innerHTML = businesses.map(b => `
+    <div class="biz">
+      <b>${b.business_name || b.name || 'No Name'}</b><br>
+      <span class="code">Code: ${b.code || b.business_code || 'No Code'}</span>
+      <div class="meta">${b.email || ''} ${b.phone ? ' • ' + b.phone : ''} ${b.owner_id ? ' • Owner: ' + String(b.owner_id).slice(0,8) : ''}</div>
+      <div class="bal">Balance: ₦${Number(b.balance || 0).toLocaleString()}</div>
+      <div class="biz-actions">
+        <button class="view-btn" onclick="viewBusiness('${b.id || ''}','${(b.business_name||'').replace(/'/g,'')}')">View</button>
+        <button class="delete-btn" onclick="deleteBusiness('${b.id || ''}')">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function viewBusiness(id, name){
+  alert('Business: ' + name + '\nID: ' + id);
+}
+
+async function deleteBusiness(id){
+  if(!id) return alert('No ID for this business');
+  if(!confirm('Delete this business? This cannot be undone.')) return;
+  const { error } = await supabaseClient.from('businesses').delete().eq('id', id);
+  if(error) return alert('Delete failed: ' + error.message);
+  alert('Deleted!');
+  load();
+}
+
+async function logout(){
+  await supabaseClient.auth.signOut();
+  window.location.href='index.html';
+}
+
+load();
+</script>
+</body>
+</html>
